@@ -80,7 +80,9 @@ export async function getUserSecurityDataByUsername(username) {
       username,
       estado,
       pregunta_seguridad,
-      respuesta_seguridad_hash
+      respuesta_seguridad_hash,
+      login_intentos,
+      login_bloqueado_hasta
     `)
     .eq('username', username)
     .limit(1);

@@ -79,7 +79,7 @@ SUPABASE_ANON_KEY=tu_anon_key
 SUPABASE_SERVICE_ROLE_KEY=tu_service_role_key
 
 # JWT
-JWT_SECRET=clave_super_segura_cms_multipais_santotomas_26
+JWT_SECRET=cadena_larga_y_aleatoria
 JWT_EXPIRES_IN=60m
 ```
 
@@ -110,7 +110,7 @@ Content-Type: application/json
 
 {
   "username": "superadmin",
-  "password": "CLAVE_RETIRADA*"
+  "password": "<SUPERADMIN_PASSWORD>"
 }
 ```
 
@@ -165,7 +165,7 @@ Authorization: Bearer <tu_token_jwt>
 - `PATCH /api/solicitudes/:id/estado` - Cambiar estado
 - `DELETE /api/solicitudes/:id` - Eliminar solicitud
 
-### Auditoría (SuperAdmin)
+### Auditoría (SuperAdmin; Admin País, solo la de su país)
 - `GET /api/auditoria` - Listar auditoría
 - `GET /api/auditoria/:id` - Ver detalle
 
@@ -179,7 +179,7 @@ Authorization: Bearer <tu_token_jwt>
 
 ### Protección Anti Fuerza Bruta
 - Máximo 3 intentos fallidos de login
-- Bloqueo temporal de 10 segundos
+- Bloqueo temporal de 5 minutos; la pregunta de seguridad cuenta en el mismo límite
 - Reset automático al login exitoso
 
 ### Roles y Permisos
@@ -193,7 +193,7 @@ Authorization: Bearer <tu_token_jwt>
 router.get('/ruta-protegida', verifyToken, controller);
 
 // Proteger por rol
-router.get('/admin-only', verifyToken, requireRole(['superadmin']), controller);
+router.get('/admin-only', verifyToken, authorizeRoles('superadmin'), controller);
 ```
 
 ## 🗄️ Base de Datos
@@ -214,7 +214,7 @@ El sistema usa Supabase (PostgreSQL) con las siguientes tablas:
 Todas las acciones importantes se registran automáticamente:
 
 ```javascript
-await registrarAuditoria({
+await createAuditLog({
   usuario_id: req.user.id,
   accion: 'crear_noticia',
   modulo: 'noticias',
@@ -232,7 +232,7 @@ await registrarAuditoria({
 # Login
 curl -X POST http://localhost:3001/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username":"superadmin","password":"CLAVE_RETIRADA*"}'
+  -d '{"username":"superadmin","password":"<SUPERADMIN_PASSWORD>"}'
 
 # Listar noticias (con token)
 curl http://localhost:3001/api/noticias \

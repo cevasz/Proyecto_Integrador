@@ -2,8 +2,11 @@ import { supabaseAdmin } from '../config/supabase.js';
 
 const BUCKET_NAME = 'cms-media';
 
-export async function getArchivos() {
-  const { data, error } = await supabaseAdmin
+// Un archivo pertenece al país de quien lo subió.
+const soloDeSuPais = (user) => (user.rol === 'superadmin' ? '' : '!inner');
+
+export async function getArchivos(user) {
+  let query = supabaseAdmin
     .from('archivos')
     .select(`
       id,
@@ -16,7 +19,7 @@ export async function getArchivos() {
       storage_path,
       created_at,
       updated_at,
-      subidoPor:usuarios (
+      subidoPor:usuarios${soloDeSuPais(user)} (
         id,
         nombre,
         apellido,
@@ -25,13 +28,19 @@ export async function getArchivos() {
     `)
     .order('created_at', { ascending: false });
 
+  if (user.rol !== 'superadmin') {
+    query = query.eq('subidoPor.pais_id', user.pais_id);
+  }
+
+  const { data, error } = await query;
+
   if (error) throw new Error(error.message);
 
   return data;
 }
 
-export async function getArchivoById(id) {
-  const { data, error } = await supabaseAdmin
+export async function getArchivoById(id, user) {
+  let query = supabaseAdmin
     .from('archivos')
     .select(`
       id,
@@ -44,7 +53,7 @@ export async function getArchivoById(id) {
       storage_path,
       created_at,
       updated_at,
-      subidoPor:usuarios (
+      subidoPor:usuarios${soloDeSuPais(user)} (
         id,
         nombre,
         apellido,
@@ -53,6 +62,12 @@ export async function getArchivoById(id) {
     `)
     .eq('id', id)
     .limit(1);
+
+  if (user.rol !== 'superadmin') {
+    query = query.eq('subidoPor.pais_id', user.pais_id);
+  }
+
+  const { data, error } = await query;
 
   if (error) throw new Error(error.message);
 
@@ -98,7 +113,9 @@ export async function createArchivo(archivoData, user) {
   return data[0];
 }
 
-export async function updateArchivo(id, archivoData) {
+export async function updateArchivo(id, archivoData, user) {
+  if (!(await getArchivoById(id, user))) return null;
+
   const { data, error } = await supabaseAdmin
     .from('archivos')
     .update({
@@ -107,8 +124,6 @@ export async function updateArchivo(id, archivoData) {
       tipo_archivo: archivoData.tipo_archivo,
       modulo: archivoData.modulo,
       referencia_id: archivoData.referencia_id || null,
-      bucket: archivoData.bucket || BUCKET_NAME,
-      storage_path: archivoData.storage_path || null,
       updated_at: new Date().toISOString()
     })
     .eq('id', id)
@@ -136,7 +151,9 @@ export async function updateArchivo(id, archivoData) {
   return data[0] || null;
 }
 
-export async function patchArchivo(id, archivoData) {
+export async function patchArchivo(id, archivoData, user) {
+  if (!(await getArchivoById(id, user))) return null;
+
   const updateData = {};
 
   if (archivoData.nombre_archivo !== undefined) {
@@ -157,14 +174,6 @@ export async function patchArchivo(id, archivoData) {
 
   if (archivoData.referencia_id !== undefined) {
     updateData.referencia_id = archivoData.referencia_id || null;
-  }
-
-  if (archivoData.bucket !== undefined) {
-    updateData.bucket = archivoData.bucket;
-  }
-
-  if (archivoData.storage_path !== undefined) {
-    updateData.storage_path = archivoData.storage_path;
   }
 
   updateData.updated_at = new Date().toISOString();
@@ -197,8 +206,8 @@ export async function patchArchivo(id, archivoData) {
   return data[0] || null;
 }
 
-export async function deleteArchivo(id) {
-  const archivo = await getArchivoById(id);
+export async function deleteArchivo(id, user) {
+  const archivo = await getArchivoById(id, user);
 
   if (!archivo) return null;
 

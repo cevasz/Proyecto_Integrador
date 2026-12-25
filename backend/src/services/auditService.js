@@ -39,6 +39,9 @@ export async function createAuditLog({
   return data[0];
 }
 
+// Sin !inner, el filtro por país vacía el usuario pero deja la fila.
+const soloDeSuPais = (user) => (user.rol === 'admin_pais' ? '!inner' : '');
+
 export async function getAuditLogs(user) {
   let query = supabaseAdmin
     .from('bitacora_auditoria')
@@ -50,7 +53,7 @@ export async function getAuditLogs(user) {
       descripcion,
       ip,
       created_at,
-      usuario:usuarios (
+      usuario:usuarios${soloDeSuPais(user)} (
         id,
         nombre,
         apellido,
@@ -96,7 +99,7 @@ export async function getAuditLogById(id, user) {
       descripcion,
       ip,
       created_at,
-      usuario:usuarios (
+      usuario:usuarios${soloDeSuPais(user)} (
         id,
         nombre,
         apellido,

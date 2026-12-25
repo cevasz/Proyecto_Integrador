@@ -79,7 +79,7 @@ frontend/
 npm install
 
 # Configurar variables de entorno
-# El archivo .env ya está configurado
+cp .env.example .env
 ```
 
 ## ⚙️ Configuración
@@ -88,7 +88,6 @@ El archivo `.env` contiene:
 
 ```env
 VITE_API_URL=http://localhost:3001/api
-VITE_PUBLIC_COUNTRY=argentina
 ```
 
 ## 📦 Scripts
@@ -324,9 +323,9 @@ http://localhost:5173
 
 ### Credenciales de Prueba
 
-- **SuperAdmin:** `superadmin` / `CLAVE_RETIRADA*`
-- **Admin Argentina:** `admin_argentina` / `Contraseña`
-- **Editor Argentina:** `editor_argentina` / `Contraseña`
+- **SuperAdmin:** `superadmin`, con la contraseña de `SUPERADMIN_PASSWORD` en `backend/.env`.
+- **Admin y Editor de Argentina:** `npm run create-test-users` crea `admin_argentina` y
+  `editor_argentina` y muestra una contraseña aleatoria para cada uno.
 
 ## 🏗️ Build para Producción
 
@@ -366,7 +365,6 @@ npm run preview
 
 ```env
 VITE_API_URL=https://tu-api-produccion.com/api
-VITE_PUBLIC_COUNTRY=argentina
 ```
 
 ### Plataformas Recomendadas

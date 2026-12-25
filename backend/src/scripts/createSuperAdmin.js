@@ -6,7 +6,14 @@ dotenv.config();
 
 async function createSuperAdmin() {
   const username = 'superadmin';
-  const password = 'CLAVE_RETIRADA*';
+  const password = process.env.SUPERADMIN_PASSWORD;
+
+  if (!password || password.length < 10) {
+    console.error('Define SUPERADMIN_PASSWORD en backend/.env (mínimo 10 caracteres).');
+    process.exitCode = 1;
+    return;
+  }
+
   const passwordHash = await bcrypt.hash(password, 10);
 
   const { data: roles, error: rolError } = await supabaseAdmin
@@ -27,7 +34,6 @@ async function createSuperAdmin() {
 
   const rol = roles[0];
 
-  // Eliminar superadmin existente si existe
   const { data: existingUsers, error: existingError } = await supabaseAdmin
     .from('usuarios')
     .select('id, username')
@@ -40,39 +46,26 @@ async function createSuperAdmin() {
   }
 
   if (existingUsers.length > 0) {
-    console.log('Eliminando superadmin existente...');
-    
-    // Primero eliminar registros de auditoría
-    const userId = existingUsers[0].id;
-    const { error: auditDeleteError } = await supabaseAdmin
-      .from('bitacora_auditoria')
-      .delete()
-      .eq('usuario_id', userId);
-
-    if (auditDeleteError) {
-      console.log('Advertencia al eliminar auditoría:', auditDeleteError.message);
-    } else {
-      console.log('Registros de auditoría eliminados.');
-    }
-
-    // Luego eliminar el usuario
-    const { error: deleteError } = await supabaseAdmin
+    // Se conserva la cuenta: de ella dependen noticias y auditoría.
+    const { error: updateError } = await supabaseAdmin
       .from('usuarios')
-      .delete()
-      .eq('username', username);
+      .update({ password_hash: passwordHash, rol_id: rol.id, estado: 'activo' })
+      .eq('id', existingUsers[0].id);
 
-    if (deleteError) {
-      console.error('Error eliminando superadmin:', deleteError.message);
+    if (updateError) {
+      console.error('Error actualizando superadmin:', updateError.message);
       return;
     }
-    console.log('Superadmin existente eliminado.');
+
+    console.log('✅ Contraseña del superadmin actualizada');
+    return;
   }
 
   // Crear nuevo superadmin
   const { error } = await supabaseAdmin.from('usuarios').insert([
     {
-      nombre: 'Juan',
-      apellido: 'Sebastian',
+      nombre: 'Super',
+      apellido: 'Admin',
       email: 'superadmin@demo.com',
       username,
       password_hash: passwordHash,
@@ -89,7 +82,6 @@ async function createSuperAdmin() {
 
   console.log('✅ Superadmin creado correctamente');
   console.log('👤 Usuario:', username);
-  console.log('🔑 Contraseña:', password);
   console.log('📧 Email:', 'superadmin@demo.com');
   console.log('👑 Rol: superadmin');
 }

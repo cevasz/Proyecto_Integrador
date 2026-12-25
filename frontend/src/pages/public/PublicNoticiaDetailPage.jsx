@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
@@ -139,7 +140,7 @@ export default function PublicNoticiaDetailPage() {
             <div
               className="public-detail-richtext"
               dangerouslySetInnerHTML={{
-                __html: noticia.contenido.replace(/\n/g, '<br />')
+                __html: DOMPurify.sanitize(noticia.contenido.replace(/\n/g, '<br />'))
               }}
             />
           </div>

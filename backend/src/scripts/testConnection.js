@@ -9,14 +9,6 @@ async function testConnection() {
   // Verificar URL
   console.log('📍 URL:', process.env.SUPABASE_URL);
   
-  // Verificar Anon Key (primeros y últimos caracteres)
-  const anonKey = process.env.SUPABASE_ANON_KEY;
-  console.log('🔑 Anon Key:', anonKey.substring(0, 20) + '...' + anonKey.substring(anonKey.length - 20));
-  
-  // Verificar Service Role Key
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  console.log('🔐 Service Role Key:', serviceKey.substring(0, 20) + '...' + serviceKey.substring(serviceKey.length - 20));
-  
   console.log('\n🧪 Probando conexión...\n');
 
   try {

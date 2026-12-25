@@ -9,6 +9,35 @@ import {
   updateSecurityQuestion
 } from './userService.js';
 
+const MAX_INTENTOS = 3;
+const BLOQUEO_MS = 5 * 60 * 1000;
+
+function exigirSinBloqueo(user) {
+  const espera = new Date(user.login_bloqueado_hasta || 0) - Date.now();
+
+  if (espera > 0) {
+    throw new Error(
+      `Cuenta bloqueada temporalmente. Intenta en ${Math.ceil(espera / 1000)} segundos`
+    );
+  }
+}
+
+// La contraseña y la respuesta de seguridad comparten contador: ambas abren la cuenta.
+async function registrarFallo(user) {
+  const intentos = (user.login_intentos || 0) + 1;
+  const bloquear = intentos >= MAX_INTENTOS;
+
+  await supabaseAdmin
+    .from('usuarios')
+    .update({
+      login_intentos: bloquear ? 0 : intentos,
+      ...(bloquear && {
+        login_bloqueado_hasta: new Date(Date.now() + BLOQUEO_MS).toISOString()
+      })
+    })
+    .eq('id', user.id);
+}
+
 export async function loginUser(username, password) {
   const { data: users, error } = await supabaseAdmin
     .from('usuarios')
@@ -48,42 +77,12 @@ export async function loginUser(username, password) {
     throw new Error('El usuario se encuentra inactivo');
   }
 
-  // Validar bloqueo
-  if (user.login_bloqueado_hasta) {
-    const ahora = new Date();
-    const bloqueo = new Date(user.login_bloqueado_hasta);
-
-    if (bloqueo > ahora) {
-      const segundos = Math.ceil((bloqueo - ahora) / 1000);
-
-      throw new Error(
-        `Cuenta bloqueada temporalmente. Intenta en ${segundos} segundos`
-      );
-    }
-  }
+  exigirSinBloqueo(user);
 
   const validPassword = await bcrypt.compare(password, user.password_hash);
 
   if (!validPassword) {
-    const nuevosIntentos = (user.login_intentos || 0) + 1;
-
-    let updateData = {
-      login_intentos: nuevosIntentos
-    };
-
-    //  Si llega a 3 → bloquear 10 segundos
-    if (nuevosIntentos >= 3) {
-      const bloqueoHasta = new Date(Date.now() + 10000); // 10 segundos
-
-      updateData.login_bloqueado_hasta = bloqueoHasta.toISOString();
-      updateData.login_intentos = 0; // reset después de bloquear
-    }
-
-    await supabaseAdmin
-      .from('usuarios')
-      .update(updateData)
-      .eq('id', user.id);
-
+    await registrarFallo(user);
     throw new Error('Usuario o contraseña incorrectos');
   }
 
@@ -251,12 +250,15 @@ export async function recoverPasswordBySecurityQuestion(
     throw new Error('El usuario no tiene pregunta de seguridad configurada');
   }
 
+  exigirSinBloqueo(user);
+
   const validAnswer = await bcrypt.compare(
     respuesta,
     user.respuesta_seguridad_hash
   );
 
   if (!validAnswer) {
+    await registrarFallo(user);
     throw new Error('La respuesta de seguridad no es correcta');
   }
 

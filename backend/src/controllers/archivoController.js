@@ -37,7 +37,7 @@ function validateRequiredFields(body) {
 
 export async function listArchivos(req, res) {
   try {
-    const archivos = await getArchivos();
+    const archivos = await getArchivos(req.user);
     res.json(archivos);
   } catch (error) {
     res.status(500).json({
@@ -50,7 +50,7 @@ export async function getArchivoDetail(req, res) {
   try {
     const { id } = req.params;
 
-    const archivo = await getArchivoById(id);
+    const archivo = await getArchivoById(id, req.user);
 
     if (!archivo) {
       return res.status(404).json({
@@ -76,7 +76,11 @@ export async function addArchivo(req, res) {
       });
     }
 
-    const archivo = await createArchivo(req.body, req.user);
+    // bucket y storage_path solo los fija /upload: al eliminar se borra lo que haya en esa ruta.
+    const archivo = await createArchivo(
+      { ...req.body, bucket: undefined, storage_path: undefined },
+      req.user
+    );
 
     await createAuditLog({
       usuario_id: req.user.id,
@@ -157,7 +161,7 @@ export async function editArchivo(req, res) {
       });
     }
 
-    const archivo = await updateArchivo(id, req.body);
+    const archivo = await updateArchivo(id, req.body, req.user);
 
     if (!archivo) {
       return res.status(404).json({
@@ -201,7 +205,7 @@ export async function editArchivoPartial(req, res) {
       });
     }
 
-    const archivo = await patchArchivo(id, req.body);
+    const archivo = await patchArchivo(id, req.body, req.user);
 
     if (!archivo) {
       return res.status(404).json({
@@ -233,7 +237,7 @@ export async function removeArchivo(req, res) {
   try {
     const { id } = req.params;
 
-    const archivo = await deleteArchivo(id);
+    const archivo = await deleteArchivo(id, req.user);
 
     if (!archivo) {
       return res.status(404).json({

@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
+import { getUserById } from '../services/userService.js';
 
-export function verifyToken(req, res, next) {
+export async function verifyToken(req, res, next) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {
@@ -17,17 +18,41 @@ export function verifyToken(req, res, next) {
     });
   }
 
+  let decoded;
+
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    req.user = decoded;
-
-    next();
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
     return res.status(401).json({
       error: 'Token inválido o expirado'
     });
   }
+
+  // Se consulta en cada petición: desactivar a alguien o cambiar su rol surte efecto de inmediato.
+  let user;
+
+  try {
+    user = await getUserById(decoded.id);
+  } catch (error) {
+    return res.status(503).json({
+      error: 'No fue posible verificar la sesión'
+    });
+  }
+
+  if (user?.estado !== 'activo') {
+    return res.status(401).json({
+      error: 'Usuario inactivo o eliminado'
+    });
+  }
+
+  req.user = {
+    id: user.id,
+    username: user.username,
+    rol: user.rol?.nombre,
+    pais_id: user.pais?.id || null
+  };
+
+  next();
 }
 
 export function authorizeRoles(...allowedRoles) {

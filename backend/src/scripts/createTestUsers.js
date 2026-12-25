@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import { supabaseAdmin } from '../config/supabase.js';
@@ -44,7 +45,8 @@ async function createUser(userData) {
     return;
   }
 
-  const passwordHash = await bcrypt.hash(userData.password, 10);
+  const password = randomBytes(9).toString('base64url');
+  const passwordHash = await bcrypt.hash(password, 10);
 
   const { error } = await supabaseAdmin.from('usuarios').insert([
     {
@@ -62,7 +64,7 @@ async function createUser(userData) {
   if (error) throw new Error(error.message);
 
   console.log(`Usuario creado: ${userData.username}`);
-  console.log(`Contraseña: ${userData.password}`);
+  console.log(`Contraseña: ${password}`);
 }
 
 async function createTestUsers() {
@@ -76,7 +78,6 @@ async function createTestUsers() {
       apellido: 'Argentina',
       email: 'admin.argentina@demo.com',
       username: 'admin_argentina',
-      password: 'Contraseña',
       rol_id: adminPaisRoleId,
       pais_id: argentinaId
     });
@@ -86,7 +87,6 @@ async function createTestUsers() {
       apellido: 'Argentina',
       email: 'editor.argentina@demo.com',
       username: 'editor_argentina',
-      password: 'Contraseña',
       rol_id: editorRoleId,
       pais_id: argentinaId
     });
